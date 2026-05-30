@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  # 1. PostgreSQL Database
+  yuno-postgres:
+    image: postgres:15-alpine
+    container_name: postgress-db
+    environment:
+      POSTGRES_USER: postgress
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: payments_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  # 2. PostgreSQL Web Viewer (pgAdmin) - NO TRIAL REQUIRED
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: postgress-db-view
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@user.com
+      PGADMIN_DEFAULT_PASSWORD: admin_password
+    ports:
+      - "8082:80" # Opens the database view in your browser at localhost:8082
+    restart: unless-stopped
+
+
+  # 2. Redis (Idempotency Store)
+  yuno-redis:
+    image: redis:7-alpine
+    container_name: payments-cache
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  # 4. Redis Web Viewer (Redis Commander) - NO TRIAL REQUIRED
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: payments-cache-view
+    environment:
+      - REDIS_HOSTS=local:yuno-redis:6379
+    ports:
+      - "8081:8081" # Opens the cache view in your browser at localhost:8081
+    restart: unless-stopped
+
+volumes:
+  pgdata: # This ensures your DB data isn't lost when you restart Docker
